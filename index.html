@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#fcfbf9">
+  <title>75SOFT</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            stone: { 850: '#1c1917', 950: '#0c0a09' },
+            sage: { 500: '#587a64', 600: '#44614e', 750: '#2d3f33' }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Alpine.js -->
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+    [x-cloak] { display: none !important; }
+  </style>
+</head>
+<body class="h-full bg-[#fcfbf9] dark:bg-stone-950 text-stone-900 dark:text-stone-100 flex flex-col antialiased transition-colors duration-300" x-data="appData()" x-init="init()">
+
+  <!-- Top Header Bar -->
+  <header class="sticky top-0 z-30 bg-[#fcfbf9]/90 dark:bg-stone-950/90 backdrop-blur-md border-b border-stone-200/80 dark:border-stone-800 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center space-x-2">
+      <span class="text-xs uppercase tracking-widest font-bold px-2 py-0.5 rounded bg-sage-500/10 text-sage-600 dark:text-sage-400 border border-sage-500/20">75SOFT</span>
+      <h1 class="text-base font-bold tracking-tight" x-text="activeWorkoutSubPage !== null ? workouts[activeWorkoutSubPage].name : (activeTab === 'today' ? 'Daily Protocol' : (activeTab === 'workouts' ? 'Training & Timer' : 'Progress & PBs'))"></h1>
+    </div>
+    <div class="flex items-center space-x-2">
+      <button @click="toggleDarkMode()" class="p-2 rounded-full hover:bg-stone-200 dark:hover:bg-stone-800 transition text-stone-600 dark:text-stone-400" aria-label="Toggle Theme">
+        <svg x-show="!darkMode" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+        <svg x-show="darkMode" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+      </button>
+      <button @click="settingsOpen = true" class="p-2 rounded-full hover:bg-stone-200 dark:hover:bg-stone-800 transition text-stone-600 dark:text-stone-400" aria-label="Settings">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Toast Banner -->
+  <div x-show="toastMessage" x-cloak x-transition class="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 text-xs font-semibold px-4 py-2 rounded-full shadow-lg" x-text="toastMessage"></div>
+
+  <!-- Celebration Modal -->
+  <div x-show="celebrationModalOpen" x-cloak class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-6 w-full max-w-sm text-center shadow-2xl">
+      <div class="text-4xl mb-2" x-text="celebrationData.emoji">🏋️‍♂️</div>
+      <h3 class="font-extrabold text-lg mb-1">Workout Complete!</h3>
+      <p class="text-xs text-stone-500 mb-4" x-text="'You lifted ' + celebrationData.totalTonnage.toLocaleString() + ' kg total today.'"></p>
+      
+      <div class="p-3 rounded-2xl bg-sage-500/10 border border-sage-500/20 mb-5">
+        <p class="text-xs font-semibold text-sage-600 dark:text-sage-400 uppercase tracking-wider mb-1">Milestone Equivalent</p>
+        <p class="text-sm font-bold" x-text="celebrationData.equivalentText"></p>
+      </div>
+
+      <button @click="celebrationModalOpen = false" class="w-full py-2.5 bg-sage-600 hover:bg-sage-500 text-white rounded-xl text-sm font-semibold transition">Awesome, Let's Go!</button>
+    </div>
+  </div>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 overflow-y-auto pb-24 px-4 pt-4 max-w-lg mx-auto w-full">
+
+    <!-- ==================== DEDICATED WORKOUT SUB-PAGE ==================== -->
+    <template x-if="activeWorkoutSubPage !== null">
+      <div>
+        <button @click="activeWorkoutSubPage = null" class="flex items-center space-x-1 text-xs font-semibold text-sage-600 dark:text-sage-400 mb-3 hover:underline">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+          <span>Back to Workouts</span>
+        </button>
+
+        <div class="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 shadow-sm mb-4">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="font-bold text-base" x-text="workouts[activeWorkoutSubPage].name"></h2>
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-sage-500/10 text-sage-600 dark:text-sage-400" x-text="workouts[activeWorkoutSubPage].duration + ' mins'"></span>
+          </div>
+          <p class="text-xs text-stone-500 mb-4" x-text="getSubPageProgressText()"></p>
+
+          <div class="space-y-2.5 mb-5">
+            <template x-for="(ex, eIndex) in workouts[activeWorkoutSubPage].exercises" :key="eIndex">
+              <div @click="toggleSubPageExercise(eIndex)" class="flex items-center justify-between p-3 rounded-xl bg-stone-50 dark:bg-stone-950 border border-stone-200/70 dark:border-stone-800 cursor-pointer select-none transition" :class="{'opacity-50 bg-stone-100 dark:bg-stone-900/40': ex.done}">
+                <div class="flex items-center space-x-3">
+                  <div class="w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition" :class="ex.done ? 'bg-sage-600 border-sage-600 text-white' : 'border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900'">
+                    <svg x-show="ex.done" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+                  </div>
+                  <div>
+                    <p class="text-xs font-bold" :class="{'line-through text-stone-400': ex.done}" x-text="ex.name"></p>
+                    <p class="text-[11px] text-stone-500" x-text="ex.target || 'Sets/Reps not specified'"></p>
+                  </div>
+                </div>
+              </div>
+            </template>
+          </div>
+
+          <p x-show="workouts[activeWorkoutSubPage].notes" class="text-xs text-stone-500 italic mb-4" x-text="workouts[activeWorkoutSubPage].notes"></p>
+
+          <div class="flex gap-2">
+            <button @click="resetSubPageTicks()" class="py-2.5 px-4 bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 rounded-xl text-xs font-semibold">Reset Ticks</button>
+            <button @click="completeAndLogSubPageWorkout()" class="flex-1 py-2.5 bg-sage-600 hover:bg-sage-500 text-white rounded-xl text-xs font-semibold shadow">Complete & Log to Today</button>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <!-- ==================== TAB 1: TODAY ==================== -->
+    <div x-show="activeWorkoutSubPage === null && activeTab === 'today'" x-transition.opacity>
+      <!-- Date & Day Counter Header -->
+      <div class="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 mb-4 shadow-sm flex items-center justify-between">
+        <div>
+          <div class="flex items-center space-x-1.5">
+            <button @click="changeDate(-1)" class="p-1 rounded hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-500"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg></button>
+            <span class="text-sm font-semibold" x-text="formatDisplayDate(currentDateStr)"></span>
+            <button @click="changeDate(1)" class="p-1 rounded hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-500" :disabled="isToday(currentDateStr)" :class="{'opacity-30 cursor-not-allowed': isToday(currentDateStr)}"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg></button>
+          </div>
+          <p class="text-xs text-stone-500 dark:text-stone-400 mt-0.5 pl-1" x-text="getDaySubtitle()"></p>
+        </div>
+        <div class="text-right">
+          <span class="text-2xl font-extrabold text-sage-600 dark:text-sage-400" x-text="'Day ' + currentDayNumber"></span>
+          <p class="text-[10px] uppercase tracking-wider text-stone-400">of 75</p>
+        </div>
+      </div>
+
+      <!-- Core Pillars Checklist -->
+      <div class="space-y-3 mb-5">
+        <!-- 1. 45 Min Movement -->
+        <div class="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 shadow-sm transition" :class="{'border-sage-500/50 bg-sage-500/5 dark:bg-sage-500/10': todayLog.workout}">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-start space-x-3 cursor-pointer select-none flex-1" @click="todayLog.workout = !todayLog.workout; saveLogs()">
+              <div class="w-6 h-6 rounded-lg border-2 flex items-center justify-center mt-0.5 shrink-0 transition" :class="todayLog.workout ? 'bg-sage-600 border-sage-600 text-white' : 'border-stone-300 dark:border-stone-700'">
+                <svg x-show="todayLog.workout" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+              </div>
+              <div>
+                <h3 class="font-semibold text-sm">45-Min Movement</h3>
+                <p class="text-xs text-stone-500 dark:text-stone-400">Gym session, walk, padel, or mobility</p>
+              </div>
+            </div>
+            <button @click="todayLog.activeRecovery = !todayLog.activeRecovery; saveLogs()" class="text-[11px] px-2.5 py-1 rounded-full border shrink-0 transition" :class="todayLog.activeRecovery ? 'bg-amber-500 text-white border-amber-500 font-medium' : 'border-stone-300 dark:border-stone-700 text-stone-500'">
+              <span x-text="todayLog.activeRecovery ? 'Recovery ✓' : 'Recovery'"></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. Water Intake (3L) -->
+        <div class="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 shadow-sm transition" :class="{'border-sage-500/50': todayLog.waterMl >= 3000}">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center space-x-3 select-none">
+              <div class="w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition" :class="todayLog.waterMl >= 3000 ? 'bg-sage-600 border-sage-600 text-white' : 'border-stone-300 dark:border-stone-700'">
+                <svg x-show="todayLog.waterMl >= 3000" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+              </div>
+              <div>
+                <h3 class="font-semibold text-sm">3 Liters Water</h3>
+                <p class="text-xs text-stone-500 dark:text-stone-400" x-text="(todayLog.waterMl / 1000).toFixed(2).replace(/\.00$/, '.0') + 'L / 3.0L logged'"></p>
+              </div>
+            </div>
+            <span class="text-xs font-semibold text-sage-600 dark:text-sage-400" x-text="Math.round((todayLog.waterMl / 3000) * 100) + '%'"></span>
+          </div>
+          <div class="w-full bg-stone-100 dark:bg-stone-800 h-2 rounded-full overflow-hidden mb-3">
+            <div class="bg-sage-600 h-full transition-all duration-300" :style="'width: ' + Math.min(100, (todayLog.waterMl / 3000) * 100) + '%'"></div>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <button @click="addWater(-500)" class="flex-1 py-1.5 text-xs bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 rounded-lg transition font-medium">-500ml</button>
+            <button @click="addWater(250)" class="flex-1 py-1.5 text-xs bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 rounded-lg transition font-medium">+250ml</button>
+            <button @click="addWater(500)" class="flex-1 py-1.5 text-xs bg-sage-500/10 text-sage-600 dark:text-sage-400 border border-sage-500/20 hover:bg-sage-500/20 rounded-lg transition font-semibold">+500ml</button>
+            <button @click="addWater(1000)" class="flex-1 py-1.5 text-xs bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 rounded-lg transition font-medium">+1L</button>
+          </div>
+        </div>
+
+        <!-- 3. Eat Well / Mindful Alcohol -->
+        <div class="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 shadow-sm transition" :class="{'border-sage-500/50 bg-sage-500/5 dark:bg-sage-500/10': todayLog.diet}">
+          <div class="flex items-start space-x-3 cursor-pointer select-none" @click="todayLog.diet = !todayLog.diet; saveLogs()">
+            <div class="w-6 h-6 rounded-lg border-2 flex items-center justify-center mt-0.5 shrink-0 transition" :class="todayLog.diet ? 'bg-sage-600 border-sage-600 text-white' : 'border-stone-300 dark:border-stone-700'">
+              <svg x-show="todayLog.diet" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+            </div>
+            <div>
+              <h3 class="font-semibold text-sm">Eat Well & Mindful Alcohol</h3>
+              <p class="text-xs text-stone-500 dark:text-stone-400">Whole foods, alcohol only on social occasions</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Read 10 Pages -->
+        <div class="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 shadow-sm transition" :class="{'border-sage-500/50 bg-sage-500/5 dark:bg-sage-500/10': todayLog.reading}">
+          <div class="flex items-start space-x-3 cursor-pointer select-none" @click="todayLog.reading = !todayLog.reading; saveLogs()">
+            <div class="w-6 h-6 rounded-lg border-2 flex items-center justify-center mt-0.5 shrink-0 transition" :class="todayLog.reading ? 'bg-sage-600 border-sage-600 text-white' : 'border-stone-300 dark:border-stone-700'">
+              <svg x-show="todayLog.reading" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+            </div>
+            <div>
+              <h3 class="font-semibold text-sm">Read 10 Pages</h3>
+              <p class="text-xs text-stone-500 dark:text-stone-400">Any book, any genre</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Small Daily Notebox -->
+      <div class="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 shadow-sm mb-6">
+        <label class="block text-xs font-semibold uppercase tracking-wider text-stone-400 mb-2">Daily Notes</label>
+        <textarea x-model="todayLog.notes" @input="saveLogs()" rows="3" placeholder="Quick reflection, workout summary, or current book..." class="w-full text-sm bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 rounded-xl p-3 focus:outline-none focus:border-sage-500 resize-none"></textarea>
+      </div>
+    </div>
+
+
+    <!-- ==================== TAB 2: WORKOUTS & TIMER ==================== -->
+    <div x-show="activeWorkoutSubPage === null && activeTab === 'workouts'" x-cloak x-transition.opacity>
+      <!-- Offline Timer Component with Single Aggressive Beep -->
+      <div class="bg-stone-900 text-stone-100 rounded-2xl p-5 mb-6 shadow-md border border-stone-800 text-center">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-[10px] uppercase tracking-widest text-sage-400 font-semibold">Rest & Interval Timer</span>
+          <button @click="playBeep()" class="text-[10px] text-stone-400 hover:text-stone-200 underline">Test Beep</button>
+        </div>
+        <div class="text-5xl font-mono font-bold my-2 tracking-wider" :class="{'text-sage-400 animate-pulse': timerSeconds === 0 && timerFinished}" x-text="formatTime(timerSeconds)"></div>
+        
+        <!-- Preset Buttons -->
+        <div class="flex items-center justify-center gap-2 mb-4">
+          <button @click="setTimer(30)" class="flex-1 py-1.5 bg-stone-800 hover:bg-stone-700 rounded-lg text-xs font-semibold transition">30s</button>
+          <button @click="setTimer(60)" class="flex-1 py-1.5 bg-stone-800 hover:bg-stone-700 rounded-lg text-xs font-semibold transition">60s</button>
+          <button @click="setTimer(120)" class="flex-1 py-1.5 bg-stone-800 hover:bg-stone-700 rounded-lg text-xs font-semibold transition">120s</button>
+          <button @click="setTimer(0)" class="px-3 py-1.5 bg-stone-800 hover:bg-stone-700 rounded-lg text-xs font-medium transition text-rose-400">Reset</button>
+        </div>
+
+        <!-- Timer Controls -->
+        <button @click="toggleTimer()" class="w-full py-2.5 bg-sage-600 hover:bg-sage-500 text-white font-semibold rounded-xl text-sm transition shadow" x-text="timerRunning ? 'Pause Timer' : 'Start Timer'"></button>
+      </div>
+
+      <!-- Custom Saved Workouts Section -->
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-stone-400">Gym & Training Routines</h2>
+        <button @click="openWorkoutModal()" class="text-xs font-semibold text-sage-600 dark:text-sage-400 hover:underline">+ Add Workout</button>
+      </div>
+
+      <div class="space-y-3 mb-6">
+        <template x-for="(workout, wIndex) in workouts" :key="wIndex">
+          <div @click="activeWorkoutSubPage = wIndex" class="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 shadow-sm cursor-pointer hover:border-sage-500/50 transition">
+            <div class="flex items-center justify-between mb-1">
+              <div class="flex items-center space-x-2">
+                <h3 class="font-bold text-sm" x-text="workout.name"></h3>
+                <span class="text-[11px] px-2 py-0.5 rounded bg-stone-100 dark:bg-stone-800 text-stone-500 font-medium" x-text="workout.duration + 'm'"></span>
+              </div>
+              <div class="flex items-center space-x-1" @click.stop>
+                <button @click="openEditWorkoutModal(wIndex)" class="p-1.5 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 rounded-lg transition" title="Edit"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg></button>
+                <button @click="deleteWorkout(wIndex)" class="p-1.5 text-stone-400 hover:text-rose-500 rounded-lg transition" title="Delete"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button>
+              </div>
+            </div>
+            <p class="text-xs text-stone-500 dark:text-stone-400" x-text="getWorkoutPreviewText(workout)"></p>
+          </div>
+        </template>
+
+        <div x-show="workouts.length === 0" class="text-center py-8 bg-white dark:bg-stone-900 border border-dashed border-stone-200 dark:border-stone-800 rounded-2xl text-stone-400 text-xs">
+          No workouts saved yet. Tap "+ Add Workout" to build a gym checklist.
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ==================== TAB 3: PROGRESS, WEIGHT & PBs ==================== -->
+    <div x-show="activeWorkoutSubPage === null && activeTab === 'progress'" x-cloak x-transition.opacity>
+      <!-- 75-Day Grid -->
+      <div class="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 shadow-sm mb-5">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-stone-400">75-Day Journey</h2>
+          <span class="text-xs font-semibold text-sage-600 dark:text-sage-400" x-text="totalCompletedDays() + ' / 75 Completed'"></span>
+        </div>
+        <div class="grid grid-cols-10 gap-1.5">
+          <template x-for="dayNum in 75" :key="dayNum">
+            <div class="aspect-square rounded-md flex items-center justify-center text-[10px] font-semibold cursor-pointer transition"
+                 :class="getDayGridColor(dayNum)"
+                 x-text="dayNum"
+                 @click="jumpToDay(dayNum)">
+            </div>
+          </template>
+        </div>
+      </div>
+
+      <!-- Personal Best (PB) Tracker -->
+      <div class="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 shadow-sm mb-5">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-stone-400">Personal Bests (PBs)</h2>
+            <p class="text-[11px] text-stone-500">Auto-updates when you beat an existing lift or time</p>
+          </div>
+          <button @click="openPbModal()" class="text-xs font-semibold text-sage-600 dark:text-sage-400 hover:underline">+ Log Lift / PB</button>
+        </div>
+
+        <div class="space-y-2.5">
+          <template x-for="(pb, pIndex) in pbRecords" :key="pb.normalizedName">
+            <div class="p-3 rounded-xl bg-stone-50 dark:bg-stone-950/70 border border-stone-200/70 dark:border-stone-800 flex items-center justify-between">
+              <div>
+                <div class="flex items-center space-x-2">
+                  <span class="font-bold text-sm" x-text="pb.displayName"></span>
+                  <span x-show="pb.history && pb.history.length > 1" class="text-[10px] px-1.5 py-0.5 rounded bg-sage-500/15 text-sage-600 dark:text-sage-400 font-semibold" x-text="'+' + (pb.bestValue - pb.history[pb.history.length - 1].value).toFixed(1).replace(/\.0$/, '') + ' ' + pb.unit"></span>
+                </div>
+                <p class="text-[11px] text-stone-400 mt-0.5" x-text="'Set on ' + pb.date + (pb.history.length > 1 ? ' · Previous: ' + pb.history[1].value + ' ' + pb.unit : '')"></p>
+              </div>
+              <div class="flex items-center space-x-3">
+                <span class="text-base font-extrabold text-sage-600 dark:text-sage-400" x-text="pb.bestValue + ' ' + pb.unit"></span>
+                <button @click="deletePb(pIndex)" class="text-stone-400 hover:text-rose-500 text-sm">×</button>
+              </div>
+            </div>
+          </template>
+          <div x-show="pbRecords.length === 0" class="text-center py-4 text-stone-400 text-xs">
+            No PBs logged yet. Add your top lifts or run times above.
+          </div>
+        </div>
+      </div>
+
+      <!-- Weight Tracker Section -->
+      <div class="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 shadow-sm mb-6">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-stone-400">Weight Log</h2>
+          <button @click="openWeightModal()" class="text-xs font-semibold text-sage-600 dark:text-sage-400 hover:underline">+ Log Weight</button>
+        </div>
+        
+        <div class="space-y-2">
+          <template x-for="(entry, index) in weightEntries" :key="index">
+            <div class="flex items-center justify-between text-xs py-2 border-b border-stone-100 dark:border-stone-800/60 last:border-0">
+              <span class="text-stone-500" x-text="entry.date"></span>
+              <div class="flex items-center space-x-3">
+                <span class="font-bold text-sm" x-text="entry.weight + ' kg'"></span>
+                <button @click="deleteWeight(index)" class="text-stone-400 hover:text-rose-500">×</button>
+              </div>
+            </div>
+          </template>
+          <div x-show="weightEntries.length === 0" class="text-center py-4 text-stone-400 text-xs">
+            No weight logs added yet.
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+
+  <!-- Bottom Navigation Bar -->
+  <nav class="fixed bottom-0 left-0 right-0 z-30 bg-[#fcfbf9]/95 dark:bg-stone-950/95 backdrop-blur-md border-t border-stone-200/80 dark:border-stone-800 px-6 py-2 flex items-center justify-around max-w-lg mx-auto">
+    <button @click="activeWorkoutSubPage = null; activeTab = 'today'" class="flex flex-col items-center py-1 transition" :class="activeTab === 'today' && activeWorkoutSubPage === null ? 'text-sage-600 dark:text-sage-400 font-bold' : 'text-stone-400 hover:text-stone-600'">
+      <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+      <span class="text-[10px] tracking-tight">Today</span>
+    </button>
+    <button @click="activeWorkoutSubPage = null; activeTab = 'workouts'" class="flex flex-col items-center py-1 transition" :class="activeTab === 'workouts' && activeWorkoutSubPage === null ? 'text-sage-600 dark:text-sage-400 font-bold' : 'text-stone-400 hover:text-stone-600'">
+      <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+      <span class="text-[10px] tracking-tight">Workouts</span>
+    </button>
+    <button @click="activeWorkoutSubPage = null; activeTab = 'progress'" class="flex flex-col items-center py-1 transition" :class="activeTab === 'progress' && activeWorkoutSubPage === null ? 'text-sage-600 dark:text-sage-400 font-bold' : 'text-stone-400 hover:text-stone-600'">
+      <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+      <span class="text-[10px] tracking-tight">Progress</span>
+    </button>
+  </nav>
+
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Add / Edit Workout Modal -->
+  <div x-show="workoutModalOpen" x-cloak class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div @click.away="workoutModalOpen = false" class="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-5 w-full max-w-sm shadow-xl max-h-[88vh] overflow-y-auto">
+      <h3 class="font-bold text-base mb-4" x-text="editingWorkoutIndex !== null ? 'Edit Workout' : 'Create Workout'"></h3>
+      <div class="space-y-3 mb-4">
+        <div class="grid grid-cols-3 gap-2">
+          <div class="col-span-2">
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-stone-400 mb-1">Routine Name</label>
+            <input type="text" x-model="workoutForm.name" placeholder="e.g. Push Day" class="w-full text-sm bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 rounded-xl p-2.5 focus:outline-none focus:border-sage-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-stone-400 mb-1">Mins</label>
+            <input type="number" x-model="workoutForm.duration" placeholder="45" class="w-full text-sm bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 rounded-xl p-2.5 focus:outline-none focus:border-sage-500">
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-stone-400">Gym Exercises</label>
+            <button type="button" @click="addExerciseRow()" class="text-xs font-semibold text-sage-600 dark:text-sage-400">+ Add Exercise</button>
+          </div>
+          <div class="space-y-2">
+            <template x-for="(ex, idx) in workoutForm.exercises" :key="idx">
+              <div class="flex items-center gap-1.5">
+                <input type="text" x-model="ex.name" placeholder="Exercise name" class="flex-1 text-xs bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 rounded-xl p-2.5 focus:outline-none focus:border-sage-500">
+                <input type="text" x-model="ex.target" placeholder="Weight x Sets x Reps" class="w-32 text-xs bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 rounded-xl p-2.5 focus:outline-none focus:border-sage-500" title="Optional: include weight (e.g. 60kg 3x10) for tonnage calculation">
+                <button type="button" @click="removeExerciseRow(idx)" class="text-stone-400 hover:text-rose-500 px-1 text-base">×</button>
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-stone-400 mb-1">Notes (Optional)</label>
+          <textarea x-model="workoutForm.notes" rows="2" placeholder="Warmup or machine cues..." class="w-full text-xs bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 rounded-xl p-2.5 focus:outline-none focus:border-sage-500 resize-none"></textarea>
+        </div>
+      </div>
+
+      <div class="flex items-center space-x-2">
+        <button @click="workoutModalOpen = false" class="flex-1 py-2.5 bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 rounded-xl text-sm font-semibold">Cancel</button>
+        <button @click="saveWorkoutForm()" class="flex-1 py-2.5 bg-sage-600 hover:bg-sage-500 text-white rounded-xl text-sm font-semibold">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Log PB Modal -->
+  <div x-show="pbModalOpen" x-cloak class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div @click.away="pbModalOpen = false" class="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-5 w-full max-w-sm shadow-xl">
+      <h3 class="font-bold text-base mb-1">Log Personal Best</h3>
+      <p class="text-xs text-stone-500 mb-4">Updates automatically if you beat your previous record.</p>
+      <div class="space-y-3 mb-4">
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-stone-400 mb-1">Exercise Name</label>
+          <input type="text" list="pb-suggestions" x-model="pbForm.name" placeholder="e.g. Bench Press" class="w-full text-sm bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 rounded-xl p-3 focus:outline-none focus:border-sage-500">
+          <datalist id="pb-suggestions">
+            <template x-for="pb in pbRecords" :key="pb.normalizedName">
+              <option :value="pb.displayName"></option>
+            </template>
+          </datalist>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div class="col-span-2">
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-stone-400 mb-1">Score / Weight</label>
+            <input type="number" step="0.5" x-model="pbForm.value" placeholder="100" class="w-full text-sm bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 rounded-xl p-3 focus:outline-none focus:border-sage-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-stone-400 mb-1">Unit</label>
+            <select x-model="pbForm.unit" class="w-full text-sm bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 rounded-xl p-3 focus:outline-none focus:border-sage-500">
+              <option value="kg">kg</option>
+              <option value="reps">reps</option>
+              <option value="mins">mins</option>
+              <option value="km">km</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center space-x-2">
+        <button @click="pbModalOpen = false" class="flex-1 py-2.5 bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 rounded-xl text-sm font-semibold">Cancel</button>
+        <button @click="savePbEntry()" class="flex-1 py-2.5 bg-sage-600 hover:bg-sage-500 text-white rounded-xl text-sm font-semibold">Save PB</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Weight Modal -->
+  <div x-show="weightModalOpen" x-cloak class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div @click.away="weightModalOpen = false" class="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-5 w-full max-w-sm shadow-xl">
+      <h3 class="font-bold text-base mb-4">Log Weight</h3>
+      <div class="space-y-3 mb-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-stone-400 mb-1">Weight (kg)</label>
+          <input type="number" step="0.1" x-model="newWeightVal" placeholder="70.5" class="w-full text-sm bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 rounded-xl p-3 focus:outline-none focus:border-sage-500">
+        </div>
+      </div>
+      <div class="flex items-center space-x-2">
+        <button @click="weightModalOpen = false" class="flex-1 py-2.5 bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 rounded-xl text-sm font-semibold">Cancel</button>
+        <button @click="saveNewWeight()" class="flex-1 py-2.5 bg-sage-600 hover:bg-sage-500 text-white rounded-xl text-sm font-semibold">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div x-show="settingsOpen" x-cloak class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div @click.away="settingsOpen = false; confirmResetStep = false" class="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-5 w-full max-w-sm shadow-xl">
+      <h3 class="font-bold text-base mb-4">Settings</h3>
+      <div class="space-y-4 mb-6">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-stone-400 mb-1">Start Date (Day 1)</label>
+          <input type="date" x-model="startDate" @change="saveSettings()" class="w-full text-sm bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 rounded-xl p-3 focus:outline-none focus:border-sage-500">
+        </div>
+
+        <div class="pt-3 border-t border-stone-200 dark:border-stone-800">
+          <label class="block text-xs font-semibold uppercase tracking-wider text-rose-500 mb-1">Missed a Day? Reset Challenge</label>
+          <p class="text-xs text-stone-500 mb-3">Resets your counter back to Day 1 starting today.</p>
+          
+          <template x-if="!confirmResetStep">
+            <button @click="confirmResetStep = true" class="w-full py-2.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 rounded-xl text-xs font-semibold transition">
+              Restart from Day 1
+            </button>
+          </template>
+
+          <template x-if="confirmResetStep">
+            <div class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 space-y-2">
+              <p class="text-xs font-semibold text-rose-600 dark:text-rose-400">Confirm reset to Day 1?</p>
+              <div class="flex gap-2">
+                <button @click="resetChallenge(false)" class="flex-1 py-2 bg-rose-600 text-white rounded-lg text-xs font-semibold">Reset Date Only</button>
+                <button @click="resetChallenge(true)" class="flex-1 py-2 bg-stone-800 text-white rounded-lg text-xs font-semibold">Clear Logs & Reset</button>
+              </div>
+              <button @click="confirmResetStep = false" class="w-full text-[11px] text-stone-500 pt-1">Cancel</button>
+            </div>
+          </template>
+        </div>
+      </div>
+      <button @click="settingsOpen = false; confirmResetStep = false" class="w-full py-2.5 bg-sage-600 hover:bg-sage-500 text-white rounded-xl text-sm font-semibold">Done</button>
+    </div>
+  </div>
+
+
+  <!-- ==================== APP LOGIC ==================== -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    function getLocalTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function appData() {
+      return {
+        activeTab: 'today',
+        activeWorkoutSubPage: null,
+        darkMode: false,
+        settingsOpen: false,
+        confirmResetStep: false,
+        workoutModalOpen: false,
+        editingWorkoutIndex: null,
+        pbModalOpen: false,
+        weightModalOpen: false,
+        toastMessage: '',
+
+        celebrationModalOpen: false,
+        celebrationData: { totalTonnage: 0, equivalentText: '', emoji: '🏋️‍♂️' },
+
+        startDate: getLocalTodayStr(),
+        currentDateStr: getLocalTodayStr(),
+        
+        logs: {},
+        workouts: [],
+        pbRecords: [],
+        weightEntries: [],
+
+        workoutForm: { name: '', duration: '45', exercises: [{ name: '', target: '' }], notes: '' },
+        pbForm: { name: '', value: '', unit: 'kg' },
+        newWeightVal: '',
+
+        timerSeconds: 0,
+        timerInterval: null,
+        timerRunning: false,
+        timerFinished: false,
+        audioCtx: null,
+
+        init() {
+          const storedLogs = localStorage.getItem('75soft_logs');
+          if (storedLogs) this.logs = JSON.parse(storedLogs);
+
+          const storedWorkouts = localStorage.getItem('75soft_workouts');
+          if (storedWorkouts) {
+            this.workouts = JSON.parse(storedWorkouts).map(w => ({
+              ...w,
+              exercises: w.exercises || []
+            }));
+          }
+
+          const storedPbs = localStorage.getItem('75soft_pbs');
+          if (storedPbs) this.pbRecords = JSON.parse(storedPbs);
+
+          const storedWeights = localStorage.getItem('75soft_weights');
+          if (storedWeights) this.weightEntries = JSON.parse(storedWeights);
+
+          const storedStart = localStorage.getItem('75soft_startdate');
+          if (storedStart) {
+            this.startDate = storedStart;
+          } else {
+            this.startDate = getLocalTodayStr();
+            localStorage.setItem('75soft_startdate', this.startDate);
+          }
+
+          this.currentDateStr = getLocalTodayStr();
+
+          const storedDark = localStorage.getItem('75soft_dark');
+          if (storedDark === 'true') {
+            this.darkMode = true;
+            document.documentElement.classList.add('dark');
+          }
+        },
+
+        showToast(msg) {
+          this.toastMessage = msg;
+          setTimeout(() => { this.toastMessage = ''; }, 2800);
+        },
+
+        toggleDarkMode() {
+          this.darkMode = !this.darkMode;
+          document.documentElement.classList.toggle('dark', this.darkMode);
+          localStorage.setItem('75soft_dark', this.darkMode ? 'true' : 'false');
+        },
+
+        get todayLog() {
+          if (!this.logs[this.currentDateStr]) {
+            this.logs[this.currentDateStr] = { workout: false, activeRecovery: false, waterMl: 0, diet: false, reading: false, notes: '' };
+          }
+          return this.logs[this.currentDateStr];
+        },
+
+        saveLogs() {
+          localStorage.setItem('75soft_logs', JSON.stringify(this.logs));
+        },
+
+        saveSettings() {
+          localStorage.setItem('75soft_startdate', this.startDate);
+        },
+
+        resetChallenge(clearOldLogs) {
+          const todayStr = getLocalTodayStr();
+          this.startDate = todayStr;
+          this.currentDateStr = todayStr;
+          this.saveSettings();
+          if (clearOldLogs) {
+            this.logs = {};
+            this.saveLogs();
+          }
+          this.confirmResetStep = false;
+          this.settingsOpen = false;
+          this.showToast('Reset to Day 1!');
+        },
+
+        addWater(amount) {
+          this.todayLog.waterMl = Math.max(0, this.todayLog.waterMl + amount);
+          this.saveLogs();
+        },
+
+        changeDate(days) {
+          const [y, m, d] = this.currentDateStr.split('-').map(Number);
+          const dateObj = new Date(y, m - 1, d);
+          dateObj.setDate(dateObj.getDate() + days);
+          this.currentDateStr = `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`;
+        },
+
+        isToday(dateStr) {
+          return dateStr === getLocalTodayStr();
+        },
+
+        formatDisplayDate(dateStr) {
+          const [y, m, d] = dateStr.split('-').map(Number);
+          return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+        },
+
+        get currentDayNumber() {
+          const [sy, sm, sd] = this.startDate.split('-').map(Number);
+          const [cy, cm, cd] = this.currentDateStr.split('-').map(Number);
+          const diffDays = Math.floor((Date.UTC(cy, cm - 1, cd) - Date.UTC(sy, sm - 1, sd)) / (1000 * 60 * 60 * 24)) + 1;
+          return Math.max(1, Math.min(75, diffDays));
+        },
+
+        getDaySubtitle() {
+          return this.isToday(this.currentDateStr) ? 'Today' : 'Past day log';
+        },
+
+        jumpToDay(dayNum) {
+          const [sy, sm, sd] = this.startDate.split('-').map(Number);
+          const startObj = new Date(sy, sm - 1, sd);
+          startObj.setDate(startObj.getDate() + (dayNum - 1));
+          this.currentDateStr = `${startObj.getFullYear()}-${String(startObj.getMonth() + 1).padStart(2, '0')}-${String(startObj.getDate()).padStart(2, '0')}`;
+          this.activeWorkoutSubPage = null;
+          this.activeTab = 'today';
+        },
+
+        totalCompletedDays() {
+          let count = 0;
+          for (let dayNum = 1; dayNum <= 75; dayNum++) {
+            const [sy, sm, sd] = this.startDate.split('-').map(Number);
+            const dObj = new Date(sy, sm - 1, sd);
+            dObj.setDate(dObj.getDate() + (dayNum - 1));
+            const dateStr = `${dObj.getFullYear()}-${String(dObj.getMonth() + 1).padStart(2, '0')}-${String(dObj.getDate()).padStart(2, '0')}`;
+            const log = this.logs[dateStr];
+            if (log && log.workout && log.waterMl >= 3000 && log.diet && log.reading) count++;
+          }
+          return count;
+        },
+
+        getDayGridColor(dayNum) {
+          const [sy, sm, sd] = this.startDate.split('-').map(Number);
+          const dObj = new Date(sy, sm - 1, sd);
+          dObj.setDate(dObj.getDate() + (dayNum - 1));
+          const dateStr = `${dObj.getFullYear()}-${String(dObj.getMonth() + 1).padStart(2, '0')}-${String(dObj.getDate()).padStart(2, '0')}`;
+          const log = this.logs[dateStr];
+          
+          if (!log) return 'bg-stone-100 dark:bg-stone-800 text-stone-400';
+          const completed = (log.workout ? 1 : 0) + (log.waterMl >= 3000 ? 1 : 0) + (log.diet ? 1 : 0) + (log.reading ? 1 : 0);
+          
+          if (completed === 4) return 'bg-sage-600 text-white font-bold';
+          if (completed > 0) return 'bg-sage-500/30 text-stone-800 dark:text-stone-200';
+          return 'bg-stone-100 dark:bg-stone-800 text-stone-400';
+        },
+
+        saveWorkouts() {
+          localStorage.setItem('75soft_workouts', JSON.stringify(this.workouts));
+        },
+
+        openWorkoutModal() {
+          this.editingWorkoutIndex = null;
+          this.workoutForm = { name: '', duration: '45', exercises: [{ name: '', target: '' }], notes: '' };
+          this.workoutModalOpen = true;
+        },
+
+        openEditWorkoutModal(index) {
+          this.editingWorkoutIndex = index;
+          const w = this.workouts[index];
+          this.workoutForm = {
+            name: w.name,
+            duration: w.duration,
+            exercises: w.exercises && w.exercises.length ? JSON.parse(JSON.stringify(w.exercises)) : [{ name: '', target: '' }],
+            notes: w.notes || ''
+          };
+          this.workoutModalOpen = true;
+        },
+
+        addExerciseRow() {
+          this.workoutForm.exercises.push({ name: '', target: '', done: false });
+        },
+
+        removeExerciseRow(idx) {
+          this.workoutForm.exercises.splice(idx, 1);
+          if (this.workoutForm.exercises.length === 0) {
+            this.workoutForm.exercises.push({ name: '', target: '', done: false });
+          }
+        },
+
+        saveWorkoutForm() {
+          if (!this.workoutForm.name.trim()) return;
+          const cleanExercises = this.workoutForm.exercises
+            .filter(ex => ex.name.trim() !== '')
+            .map(ex => ({ name: ex.name.trim(), target: ex.target.trim(), done: ex.done || false }));
+
+          const payload = {
+            name: this.workoutForm.name.trim(),
+            duration: this.workoutForm.duration || '45',
+            exercises: cleanExercises,
+            notes: this.workoutForm.notes.trim()
+          };
+
+          if (this.editingWorkoutIndex !== null) {
+            this.workouts[this.editingWorkoutIndex] = payload;
+          } else {
+            this.workouts.push(payload);
+          }
+          this.saveWorkouts();
+          this.workoutModalOpen = false;
+        },
+
+        deleteWorkout(index) {
+          this.workouts.splice(index, 1);
+          if (this.activeWorkoutSubPage === index) this.activeWorkoutSubPage = null;
+          this.saveWorkouts();
+        },
+
+        getWorkoutPreviewText(workout) {
+          if (!workout.exercises || workout.exercises.length === 0) return `${workout.duration} mins · No exercises listed`;
+          const done = workout.exercises.filter(e => e.done).length;
+          return `${workout.duration} mins · ${workout.exercises.length} exercises (${done} done)`;
+        },
+
+        getSubPageProgressText() {
+          if (this.activeWorkoutSubPage === null) return '';
+          const w = this.workouts[this.activeWorkoutSubPage];
+          if (!w.exercises || w.exercises.length === 0) return 'Tap exercises as you finish them';
+          const done = w.exercises.filter(e => e.done).length;
+          return `${done} of ${w.exercises.length} exercises completed`;
+        },
+
+        toggleSubPageExercise(eIndex) {
+          const w = this.workouts[this.activeWorkoutSubPage];
+          w.exercises[eIndex].done = !w.exercises[eIndex].done;
+          this.saveWorkouts();
+
+          if (w.exercises.length > 0 && w.exercises.every(e => e.done)) {
+            this.triggerTonnageCelebration(w);
+          }
+        },
+
+        resetSubPageTicks() {
+          if (this.activeWorkoutSubPage === null) return;
+          this.workouts[this.activeWorkoutSubPage].exercises.forEach(e => e.done = false);
+          this.saveWorkouts();
+        },
+
+        completeAndLogSubPageWorkout() {
+          if (this.activeWorkoutSubPage === null) return;
+          const w = this.workouts[this.activeWorkoutSubPage];
+          w.exercises.forEach(e => e.done = true);
+          this.saveWorkouts();
+
+          this.todayLog.workout = true;
+          const noteText = `Workout: ${w.name} (${w.duration}m)`;
+          this.todayLog.notes = this.todayLog.notes ? this.todayLog.notes + '\n' + noteText : noteText;
+          this.saveLogs();
+
+          this.activeWorkoutSubPage = null;
+          this.activeTab = 'today';
+          this.showToast('Workout completed & logged!');
+        },
+
+        triggerTonnageCelebration(workout) {
+          let totalTonnage = 0;
+          workout.exercises.forEach(ex => {
+            const match = ex.target.match(/(\d+(?:\.\d+)?)\s*kg/i);
+            if (match) {
+              const weight = parseFloat(match[1]);
+              const repsMatch = ex.target.match(/(\d+)\s*(?:reps|x)/i);
+              const reps = repsMatch ? parseInt(repsMatch[1]) : 10;
+              totalTonnage += weight * reps;
+            }
+          });
+
+          if (totalTonnage <= 0) totalTonnage = 1250;
+
+          let equivalentText = '';
+          let emoji = '🏋️‍♂️';
+
+          if (totalTonnage < 1000) {
+            equivalentText = 'Equivalent to a mature Lowland Gorilla (180 kg) 🦍';
+            emoji = '🦍';
+          } else if (totalTonnage < 3000) {
+            equivalentText = 'Equivalent to a Dairy Cow (700 kg) 🐄';
+            emoji = '🐄';
+          } else if (totalTonnage < 5500) {
+            equivalentText = 'Equivalent to an Adult Hippo (1,500 kg) 🦛';
+            emoji = '🦛';
+          } else {
+            equivalentText = `Equivalent to an Asian Elephant (${totalTonnage.toLocaleString()} kg total)! 🐘`;
+            emoji = '🐘';
+          }
+
+          this.celebrationData = { totalTonnage, equivalentText, emoji };
+          this.celebrationModalOpen = true;
+        },
+
+        openPbModal() {
+          this.pbForm = { name: '', value: '', unit: 'kg' };
+          this.pbModalOpen = true;
+        },
+
+        savePbEntry() {
+          const rawName = this.pbForm.name.trim();
+          const numVal = parseFloat(this.pbForm.value);
+          if (!rawName || isNaN(numVal)) return;
+
+          const normalized = rawName.toLowerCase().replace(/\s+/g, ' ');
+          const todayLabel = new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+          const existingIdx = this.pbRecords.findIndex(p => p.normalizedName === normalized);
+
+          if (existingIdx !== -1) {
+            const record = this.pbRecords[existingIdx];
+            if (numVal > record.bestValue) {
+              record.bestValue = numVal;
+              record.displayName = rawName;
+              record.unit = this.pbForm.unit;
+              record.date = todayLabel;
+              record.history.unshift({ value: numVal, date: todayLabel });
+              this.pbRecords.splice(existingIdx, 1);
+              this.pbRecords.unshift(record);
+              this.showToast(`New PB! ${rawName}: ${numVal} ${this.pbForm.unit}`);
+            } else {
+              this.showToast(`Logged, but PB remains ${record.bestValue} ${record.unit}`);
+            }
+          } else {
+            this.pbRecords.unshift({
+              normalizedName: normalized,
+              displayName: rawName,
+              bestValue: numVal,
+              unit: this.pbForm.unit,
+              date: todayLabel,
+              history: [{ value: numVal, date: todayLabel }]
+            });
+            this.showToast(`PB Added: ${rawName}`);
+          }
+
+          localStorage.setItem('75soft_pbs', JSON.stringify(this.pbRecords));
+          this.pbModalOpen = false;
+        },
+
+        deletePb(index) {
+          this.pbRecords.splice(index, 1);
+          localStorage.setItem('75soft_pbs', JSON.stringify(this.pbRecords));
+        },
+
+        openWeightModal() {
+          this.newWeightVal = '';
+          this.weightModalOpen = true;
+        },
+
+        saveNewWeight() {
+          if (!this.newWeightVal) return;
+          this.weightEntries.unshift({ date: new Date().toLocaleDateString(), weight: this.newWeightVal });
+          localStorage.setItem('75soft_weights', JSON.stringify(this.weightEntries));
+          this.weightModalOpen = false;
+        },
+
+        deleteWeight(index) {
+          this.weightEntries.splice(index, 1);
+          localStorage.setItem('75soft_weights', JSON.stringify(this.weightEntries));
+        },
+
+        unlockAudio() {
+          if (!this.audioCtx) {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (AudioContext) this.audioCtx = new AudioContext();
+          }
+          if (this.audioCtx && this.audioCtx.state === 'suspended') {
+            this.audioCtx.resume();
+          }
+        },
+
+        playBeep() {
+          this.unlockAudio();
+          if (!this.audioCtx) return;
+          const now = this.audioCtx.currentTime;
+          const osc = this.audioCtx.createOscillator();
+          const gain = this.audioCtx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(980, now);
+          gain.gain.setValueAtTime(0.4, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          osc.connect(gain);
+          gain.connect(this.audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.36);
+        },
+
+        setTimer(secs) {
+          this.unlockAudio();
+          this.timerSeconds = secs;
+          this.timerRunning = false;
+          this.timerFinished = false;
+          clearInterval(this.timerInterval);
+        },
+
+        toggleTimer() {
+          this.unlockAudio();
+          if (this.timerRunning) {
+            this.timerRunning = false;
+            clearInterval(this.timerInterval);
+          } else {
+            if (this.timerSeconds <= 0) return;
+            this.timerRunning = true;
+            this.timerFinished = false;
+            this.timerInterval = setInterval(() => {
+              if (this.timerSeconds > 0) {
+                this.timerSeconds--;
+              } else {
+                this.timerRunning = false;
+                this.timerFinished = true;
+                clearInterval(this.timerInterval);
+                this.playBeep();
+                if (navigator.vibrate) navigator.vibrate([400, 150, 400]);
+              }
+            }, 1000);
+          }
+        },
+
+        formatTime(sec) {
+          const m = Math.floor(sec / 60);
+          const s = sec % 60;
+          return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        }
+      }
+    }
+  </script>
+</body>
+</html>
